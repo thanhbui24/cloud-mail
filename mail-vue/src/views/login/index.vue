@@ -13,14 +13,16 @@
     <div v-else :style="background"></div>
     <div class="form-wrapper">
       <div class="container">
-        <span class="form-title">{{ settingStore.settings.title }}</span>
+        <span class="form-eyebrow">{{ show === 'login' ? $t('loginEyebrow') : $t('regEyebrow') }}</span>
+        <h1 class="form-title">{{ $t('welcomeTo') }}<br>{{ settingStore.settings.title }}</h1>
         <span class="form-desc" v-if="show === 'login'">{{ $t('loginTitle') }}</span>
         <span class="form-desc" v-else>{{ $t('regTitle') }}</span>
         <div v-show="show === 'login'">
+          <label class="field-label">{{ $t('emailAccount') }}</label>
           <el-input :class="!hideLoginDomain ? 'email-input' : ''" v-model="form.email"
-                    type="text" :placeholder="$t('emailAccount')" autocomplete="off" @keyup.enter="submit">
+                    type="text" :placeholder="hideLoginDomain ? $t('emailAccount') : $t('emailPlaceholder')" autocomplete="off" @keyup.enter="submit">
             <template #append v-if="!hideLoginDomain">
-              <div @click.stop="openSelect">
+              <div class="domain-picker" @click.stop="openSelect">
                 <el-select
                     v-if="show === 'login'"
                     ref="mySelect"
@@ -35,14 +37,15 @@
                       :value="item"
                   />
                 </el-select>
-                <div style="color: var(--el-text-color-primary)">
+                <div class="domain-value">
                   <span>{{ suffix }}</span>
-                  <Icon class="setting-icon" icon="mingcute:down-small-fill" width="20" height="20"/>
+                  <Icon class="setting-icon" icon="mingcute:down-small-fill" width="18" height="18"/>
                 </div>
               </div>
             </template>
           </el-input>
-          <el-input v-model="form.password" :placeholder="$t('password')" type="password" autocomplete="off" @keyup.enter="submit">
+          <label class="field-label">{{ $t('password') }}</label>
+          <el-input v-model="form.password" :placeholder="$t('pwdPlaceholder')" type="password" show-password autocomplete="off" @keyup.enter="submit">
           </el-input>
           <div id="login-turnstile">
             <div v-if="show === 'login' && verifyShow" class="auth-turnstile">
@@ -50,20 +53,26 @@
               <span class="turnstile-error" v-if="botJsError">{{ $t('verifyModuleFailed', {action: $t('loginBtn')}) }}</span>
             </div>
           </div>
-          <el-button class="btn" type="primary" @click="submit" :loading="loginLoading"
-          >{{ $t('loginBtn') }}
+          <el-button class="btn" @click="submit" :loading="loginLoading"
+          >{{ $t('loginBtn') }}<span class="btn-arrow">→</span>
           </el-button>
-          <el-button v-for="p in oauthProviders" :key="p.key" class="btn" style="margin-top: 10px" @click="oauthLogin(p.key)">
-            <el-avatar v-if="p.iconType === 'image'" :src="p.icon" :size="18" style="margin-right: 10px" />
-            <Icon v-else :icon="p.icon" width="18" height="18" style="margin-right: 10px" />
-            {{ p.label }}
-          </el-button>
+          <template v-if="oauthProviders.length">
+            <div class="divider"><span>{{ $t('orContinueWith') }}</span></div>
+            <div class="oauth-row">
+              <el-button v-for="p in oauthProviders" :key="p.key" class="social-btn" @click="oauthLogin(p.key)">
+                <el-avatar v-if="p.iconType === 'image'" :src="p.icon" :size="18" style="margin-right: 8px" />
+                <Icon v-else :icon="p.icon" width="18" height="18" style="margin-right: 8px" />
+                {{ p.label }}
+              </el-button>
+            </div>
+          </template>
         </div>
         <div v-show="show !== 'login'">
-          <el-input :class="!hideLoginDomain ? 'email-input' : ''" v-model="registerForm.email" type="text" :placeholder="$t('emailAccount')"
+          <label class="field-label">{{ $t('emailAccount') }}</label>
+          <el-input :class="!hideLoginDomain ? 'email-input' : ''" v-model="registerForm.email" type="text" :placeholder="hideLoginDomain ? $t('emailAccount') : $t('emailPlaceholder')"
                     autocomplete="off" @keyup.enter="submitRegister">
             <template #append v-if="!hideLoginDomain">
-              <div @click.stop="openSelect">
+              <div class="domain-picker" @click.stop="openSelect">
                 <el-select
                     v-if="show !== 'login'"
                     ref="mySelect"
@@ -78,34 +87,42 @@
                       :value="item"
                   />
                 </el-select>
-                <div>
+                <div class="domain-value">
                   <span>{{ suffix }}</span>
-                  <Icon class="setting-icon" icon="mingcute:down-small-fill" width="20" height="20"/>
+                  <Icon class="setting-icon" icon="mingcute:down-small-fill" width="18" height="18"/>
                 </div>
               </div>
             </template>
           </el-input>
-          <el-input v-model="registerForm.password" :placeholder="$t('password')" type="password" autocomplete="off" @keyup.enter="submitRegister"/>
-          <el-input v-model="registerForm.confirmPassword" :placeholder="$t('confirmPwd')" type="password"
+          <label class="field-label">{{ $t('password') }}</label>
+          <el-input v-model="registerForm.password" :placeholder="$t('pwdPlaceholder')" type="password" show-password autocomplete="off" @keyup.enter="submitRegister"/>
+          <label class="field-label">{{ $t('confirmPwd') }}</label>
+          <el-input v-model="registerForm.confirmPassword" :placeholder="$t('confirmPwd')" type="password" show-password
                     autocomplete="off" @keyup.enter="submitRegister"/>
-          <el-input v-if="settingStore.settings.regKey === 0" v-model="registerForm.code" :placeholder="$t('regKey')"
-                    type="text" autocomplete="off" @keyup.enter="submitRegister"/>
-          <el-input v-if="settingStore.settings.regKey === 2" v-model="registerForm.code"
-                    :placeholder="$t('regKeyOptional')" type="text" autocomplete="off" @keyup.enter="submitRegister"/>
+          <template v-if="settingStore.settings.regKey === 0 || settingStore.settings.regKey === 2">
+            <label class="field-label">{{ settingStore.settings.regKey === 0 ? $t('regKey') : $t('regKeyOptional') }}</label>
+            <el-input v-model="registerForm.code" :placeholder="settingStore.settings.regKey === 0 ? $t('regKey') : $t('regKeyOptional')"
+                      type="text" autocomplete="off" @keyup.enter="submitRegister"/>
+          </template>
           <div id="register-turnstile">
             <div v-if="show === 'register' && verifyShow" class="auth-turnstile">
               <div ref="registerTurnstileContainer" :key="turnstileContainerKey"></div>
               <span class="turnstile-error" v-if="botJsError">{{ $t('verifyModuleFailed', {action: $t('regBtn')}) }}</span>
             </div>
           </div>
-          <el-button class="btn" style="margin: 0" type="primary" @click="submitRegister" :loading="registerLoading"
-          >{{ $t('regBtn') }}
+          <el-button class="btn" @click="submitRegister" :loading="registerLoading"
+          >{{ $t('regBtn') }}<span class="btn-arrow">→</span>
           </el-button>
-          <el-button v-for="p in oauthProviders" :key="p.key" class="btn" style="margin-top: 10px" @click="oauthLogin(p.key)">
-            <el-avatar v-if="p.iconType === 'image'" :src="p.icon" :size="18" style="margin-right: 10px" />
-            <Icon v-else :icon="p.icon" width="18" height="18" style="margin-right: 10px" />
-            {{ p.label }}
-          </el-button>
+          <template v-if="oauthProviders.length">
+            <div class="divider"><span>{{ $t('orContinueWith') }}</span></div>
+            <div class="oauth-row">
+              <el-button v-for="p in oauthProviders" :key="p.key" class="social-btn" @click="oauthLogin(p.key)">
+                <el-avatar v-if="p.iconType === 'image'" :src="p.icon" :size="18" style="margin-right: 8px" />
+                <Icon v-else :icon="p.icon" width="18" height="18" style="margin-right: 8px" />
+                {{ p.label }}
+              </el-button>
+            </div>
+          </template>
         </div>
         <template v-if="settingStore.settings.register === 0">
           <div class="switch" @click="show = 'register'" v-if="show === 'login'">{{ $t('noAccount') }}
@@ -113,6 +130,10 @@
           <div class="switch" @click="show = 'login'" v-else>{{ $t('hasAccount') }} <span>{{ $t('loginSwitch') }}</span>
           </div>
         </template>
+        <div class="secure-note">
+          <Icon icon="fluent:lock-closed-16-regular" width="14" height="14"/>
+          <span>{{ $t('secureNote') }}</span>
+        </div>
       </div>
     </div>
     <el-dialog class="bind-dialog" v-model="showBindForm"  title="注册邮箱" >
@@ -324,7 +345,7 @@ const background = computed(() => {
     'background-image': `url(${cvtR2Url(settingStore.settings.background)})`,
     'background-repeat': 'no-repeat',
     'background-size': 'cover',
-    'background-position': 'center'
+    'background-position': 'left center'
   } : ''
 })
 
@@ -657,89 +678,249 @@ function submitRegister() {
 
 <style lang="scss" scoped>
 
+/* Bố cục theo Figma "G1 · Đăng ký tài khoản · 1728": thẻ trắng nổi bên phải, giữ ảnh nền */
 .form-wrapper {
+  --hv-gold: #b8862e;
+  --hv-gold-light: #d4a54a;
+  --hv-green: #0f5e55;
+  --hv-ink: #13201e;
+  --hv-text: #16201f;
+  --hv-label: #4a5755;
+  --hv-muted: #5e6866;
+  --hv-hint: #8a9391;
+  --hv-line: #e4dfd5;
+  --hv-card: #ffffff;
+  --hv-field: #ffffff;
+
   position: fixed;
-  right: 0;
-  height: 100%;
+  inset: 0;
   z-index: 10;
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-end;
+  padding: 32px clamp(24px, 5.6vw, 96px);
+  overflow-y: auto;
   @media (max-width: 767px) {
-    width: 100%;
+    justify-content: center;
+    padding: 24px 16px;
   }
 }
 
+:global(.dark) .form-wrapper {
+  --hv-ink: #f3f1ec;
+  --hv-text: #ece9e3;
+  --hv-label: #c9c6bf;
+  --hv-muted: #a9a59d;
+  --hv-hint: #8d8a83;
+  --hv-line: #3a3833;
+  --hv-card: #1c1c1b;
+  --hv-field: #232321;
+  --hv-green: #4fb3a5;
+}
+
 .container {
-  background: v-bind(loginOpacity);
-  padding-left: 40px;
-  padding-right: 40px;
+  background: var(--hv-card);
+  color: var(--hv-text);
+  width: 540px;
+  max-width: 100%;
+  margin: auto 0;
+  padding: 44px 48px 36px;
+  border-radius: 28px;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.22);
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  width: 450px;
-  height: 100%;
-  border-left: 1px solid var(--login-border);
-  box-shadow: var(--el-box-shadow-light);
   @media (max-width: 1024px) {
-    padding: 20px 18px;
-    width: 384px;
-    margin-left: 18px;
+    width: 460px;
+    padding: 36px 36px 30px;
   }
   @media (max-width: 767px) {
-    border: 1px solid var(--login-border);
-    padding: 20px 18px;
-    border-radius: 6px;
-    height: fit-content;
     width: 100%;
-    margin-right: 18px;
-    margin-left: 18px;
+    padding: 28px 22px 24px;
+    border-radius: 22px;
   }
 
-  .btn {
-    height: 36px;
-    width: 100%;
-    border-radius: 6px;
-  }
-
-  .form-desc {
-    margin-top: 5px;
-    margin-bottom: 18px;
-    color: var(--form-desc-color);
+  .form-eyebrow {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--hv-gold);
   }
 
   .form-title {
-    font-weight: bold;
-    font-size: 22px !important;
+    margin: 14px 0 0;
+    font-family: 'Playfair Display', Georgia, 'Times New Roman', serif;
+    font-weight: 400;
+    font-size: 36px;
+    line-height: 42px;
+    color: var(--hv-ink);
+    @media (max-width: 767px) {
+      font-size: 28px;
+      line-height: 34px;
+    }
+  }
+
+  .form-desc {
+    margin: 12px 0 26px;
+    font-size: 14px;
+    color: var(--hv-muted);
+  }
+
+  .field-label {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--hv-label);
+  }
+
+  .el-input {
+    height: 52px;
+    width: 100%;
+    margin-bottom: 18px;
+    font-size: 15px;
+
+    :deep(.el-input__wrapper) {
+      border-radius: 12px;
+      padding: 0 16px;
+      background: var(--hv-field);
+      box-shadow: 0 0 0 1px var(--hv-line) inset;
+      transition: box-shadow .15s ease;
+    }
+
+    :deep(.el-input__wrapper.is-focus) {
+      box-shadow: 0 0 0 1.5px var(--hv-green) inset;
+    }
+
+    :deep(.el-input__inner) {
+      height: 50px;
+      color: var(--hv-text);
+    }
+
+    :deep(.el-input__inner::placeholder) {
+      color: var(--hv-hint);
+    }
+  }
+
+  .email-input {
+    :deep(.el-input__wrapper) {
+      border-radius: 12px 0 0 12px;
+    }
+
+    :deep(.el-input-group__append) {
+      padding: 0 12px 0 14px !important;
+      border-radius: 0 12px 12px 0;
+      background: var(--hv-field);
+      box-shadow: 1px 0 0 0 var(--hv-line) inset, 0 1px 0 0 var(--hv-line) inset,
+      0 -1px 0 0 var(--hv-line) inset, -1px 0 0 0 var(--hv-line) inset;
+      color: var(--hv-text);
+      cursor: pointer;
+    }
+  }
+
+  .domain-picker {
+    position: relative;
+  }
+
+  .domain-value {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--hv-text);
+
+    .setting-icon {
+      top: 0;
+      color: var(--hv-hint);
+    }
+  }
+
+  .btn {
+    height: 56px;
+    width: 100%;
+    margin-top: 6px;
+    border: none;
+    border-radius: 14px;
+    background: linear-gradient(100deg, var(--hv-gold-light), var(--hv-gold));
+    color: #ffffff;
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    transition: filter .15s ease, transform .1s ease;
+
+    &:hover, &:focus-visible {
+      filter: brightness(1.05);
+      color: #ffffff;
+    }
+
+    &:active {
+      transform: scale(0.99);
+      filter: brightness(0.96);
+    }
+
+    .btn-arrow {
+      margin-left: 10px;
+    }
+  }
+
+  .divider {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 22px 0 16px;
+    font-size: 12px;
+    color: var(--hv-hint);
+
+    &::before, &::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--hv-line);
+    }
+  }
+
+  .oauth-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .social-btn {
+    height: 50px;
+    margin: 0;
+    border-radius: 12px;
+    border: 1px solid var(--hv-line);
+    background: var(--hv-field);
+    color: var(--hv-text);
+    font-size: 14px;
+    font-weight: 500;
   }
 
   .switch {
     margin-top: 20px;
     text-align: center;
+    font-size: 14px;
+    color: var(--hv-muted);
 
     span {
-      color: var(--login-switch-color);
+      color: var(--hv-green);
+      font-weight: 600;
       cursor: pointer;
     }
   }
 
-  :deep(.el-input__wrapper) {
-    border-radius: 6px;
-    background: var(--el-bg-color);
-  }
-
-  .email-input :deep(.el-input__wrapper) {
-    border-radius: 6px 0 0 6px;
-    background: var(--el-bg-color);
-  }
-
-  .el-input {
-    height: 38px;
-    width: 100%;
-    margin-bottom: 18px;
-
-    :deep(.el-input__inner) {
-      height: 36px;
+  .secure-note {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin-top: 20px;
+    font-size: 12px;
+    color: var(--hv-hint);
+    text-align: center;
+    @media (max-width: 767px) {
+      font-size: 11px;
     }
   }
 }
@@ -852,7 +1033,7 @@ function submitRegister() {
 #login-box {
   position: relative;
   background: linear-gradient(to bottom, #2980b9, #6dd5fa, #fff);
-  font: 100% Arial, sans-serif;
+  font-family: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', sans-serif;
   height: 100%;
   margin: 0;
   padding: 0;
